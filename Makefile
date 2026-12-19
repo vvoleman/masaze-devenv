@@ -42,7 +42,7 @@ reset: ## Smaže WordPress i databázi (volumes) a postaví vše znovu
 seed: ## Nainstaluje WP, Woo, češtinu, platbu převodem, poukazy a stránky
 	$(DC) exec -T -u root wordpress chown www-data:www-data /var/www/html/wp-content /var/www/html/wp-content/plugins /var/www/html/wp-content/themes
 	$(DC) exec -T -u www-data -e HOME=/tmp -e WP_URL=$(WP_URL) -e WP_ADMIN_USER=$(WP_ADMIN_USER) \
-		-e WP_ADMIN_PASSWORD=$(WP_ADMIN_PASSWORD) -e WP_ADMIN_EMAIL=$(WP_ADMIN_EMAIL) -e MAILPIT_PORT=$(MAILPIT_PORT) \
+		-e WP_ADMIN_PASSWORD=$(WP_ADMIN_PASSWORD) -e WP_ADMIN_EMAIL=$(WP_ADMIN_EMAIL) -e MAILPIT_PORT=$(MAILPIT_PORT) -e SEED_REFILL=$(SEED_REFILL) \
 		wordpress bash /scripts/seed.sh
 
 wp: ## WP-CLI, např. make wp a="plugin list"

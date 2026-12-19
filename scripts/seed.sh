@@ -45,27 +45,49 @@ wp option update woocommerce_bacs_settings --format=json \
 wp option update woocommerce_bacs_accounts --format=json \
   '[{"account_name":"Anna Lou (TEST)","account_number":"123456789","bank_name":"Testovací banka","sort_code":"0100","iban":"CZ6501000000000123456789","bic":"KOMBCZPP"}]'
 
-# Poukazy: variabilní produkty podle délky (ceny z masazeusti.cz/eshop, ilustrační).
-create_voucher() {
-  local name="$1"; shift
-  local id
+# Masáže = produkty WooCommerce v kategorii Masáže (jediný zdroj názvů, popisků a cen).
+# Variabilní produkt, varianta = délka. Pořadí podle menu_order, „doporučené“ jsou na úvodní stránce.
+cat_id=$(wp wc product_cat list --user=1 --slug=masaze --field=id 2>/dev/null | head -n1)
+[ -n "$cat_id" ] || cat_id=$(wp wc product_cat create --user=1 --name="Masáže" --slug=masaze --porcelain)
+order=0
+service() {
+  local name="$1" desc="$2" featured="$3"; shift 3
+  local id options="" pair
+  order=$((order + 1))
   id=$(wp post list --post_type=product --title="$name" --field=ID --format=ids)
-  [ -n "$id" ] && { echo "= $name existuje"; return; }
-  id=$(wp wc product create --user=1 --name="$name" --type=variable --virtual=true \
-       --attributes='[{"name":"Délka","variation":true,"visible":true,"options":["60 min","90 min","120 min"]}]' \
+  if [ -n "$id" ]; then
+    # Produkty ze starších seedů (bez kategorie Masáže) se nahradí; ostatní nechej, jak jsou.
+    wp post term list "$id" product_cat --field=slug | grep -qx masaze && { echo "= $name"; return; }
+    wp post delete "$id" >/dev/null
+  fi
+  for pair in "$@"; do options="$options,\"${pair%%=*}\""; done
+  id=$(wp wc product create --user=1 --name="$name" --type=variable --virtual=true --featured="$featured" \
+       --short_description="$desc" --menu_order="$order" --categories="[{\"id\":$cat_id}]" \
+       --attributes="[{\"name\":\"Délka\",\"variation\":true,\"visible\":true,\"options\":[${options#,}]}]" \
        --porcelain)
-  local len price
   for pair in "$@"; do
-    len="${pair%%=*}"; price="${pair##*=}"
-    wp wc product_variation create "$id" --user=1 --regular_price="$price" --virtual=true \
-      --attributes="[{\"name\":\"Délka\",\"option\":\"$len\"}]" >/dev/null
+    wp wc product_variation create "$id" --user=1 --regular_price="${pair##*=}" --virtual=true \
+      --attributes="[{\"name\":\"Délka\",\"option\":\"${pair%%=*}\"}]" >/dev/null
   done
   echo "+ $name"
 }
-create_voucher "Thajská masáž" "60 min=1000" "90 min=1500" "120 min=1900"
-create_voucher "Aromaterapeutická masáž" "60 min=1100" "90 min=1600"
-create_voucher "Masáž lávovými kameny" "60 min=1200" "90 min=1700"
-create_voucher "Masáž zad a šíje" "60 min=800"
+# Ukázkové produkty z prvního seedu, které v ceníku nejsou.
+for t in "Thajská masáž" "Aromaterapeutická masáž"; do
+  for id in $(wp post list --post_type=product --title="$t" --field=ID); do wp post delete "$id" >/dev/null; done
+done
+service "Tradiční thajská masáž" "Suchá masáž bez oleje, v pohodlném oblečení, které vám půjčíme. Tlak, protažení a uvolnění celého těla podle 2500 let staré tradice." true "60 min=1000" "90 min=1500"
+service "Thajská olejová masáž" "Thajská technika spojená s masáží celého těla teplým olejem. Uvolní napětí i ztuhlé svaly. U nás nejoblíbenější." true "60 min=1000" "90 min=1500"
+service "Reflexní masáž nohou" "Tlak na reflexní body chodidel a lýtek. Uleví po dni na nohou a uvolní celé tělo." true "30 min=600" "60 min=1000"
+service "Indická masáž hlavy" "Antistresová masáž hlavy, šíje a ramen. Často ji vyhledávají lidé s migrénou." true "30 min=600" "60 min=1000"
+service "Masáž zad a šíje" "Intenzivní, ale šetrná masáž krku, šíje, ramen a paží. Pomáhá při bolestech hlavy a ztuhlých zádech." true "30 min=600" "60 min=1000"
+service "Sportovní masáž" "Hloubková masáž namožených svalů před výkonem i po něm. Urychlí regeneraci." false "60 min=1000" "90 min=1500"
+service "Havajská masáž" "Plynulé tahy předloktím po celém těle s teplým olejem. Hluboce uvolňuje a zklidní mysl." false "60 min=1000" "90 min=1500"
+service "Manuální lymfodrenáž" "Jemné rytmické tahy podporují odtok lymfy a pomáhají při otocích." true "60 min=1000" "90 min=1500"
+service "Masáž těhotných" "Šetrná masáž vleže na boku na polštářích, aby bylo těhotenství o něco příjemnější." true "60 min=1000" "90 min=1500"
+service "Masáž lávovými kameny" "Nahřáté lávové kameny a olej prohřejí a uvolní svaly do hloubky." true "60 min=1500" "90 min=1800"
+service "Baňkování" "Podtlakové baňky uvolní ztuhlé svaly zad a prokrví tkáně." false "30 min=1000"
+service "Medová masáž zad" "Detoxikační masáž zad medem, který vytahuje toxiny a prohřívá." false "30 min=1000"
+service "Kraniosakrální terapie" "Velmi jemná terapie hlavy a páteře. Pomáhá při stresu, nespavosti a bolestech hlavy." false "30 min=1500"
 
 # Základní stránky (slug => název).
 page_id() { wp post list --post_type=page --name="$1" --field=ID --post_status=any | head -n1; }
@@ -125,9 +147,10 @@ post "Kraniosakrální terapie" "2026-03-06 10:00:00" "Tato terapie je nyní dos
 post "Vánoční poukazy" "2026-11-20 10:00:00" "Poukaz pod stromeček stihnete objednat do 22. prosince. Přijde e-mailem jako PDF."
 post "Nová masérka v týmu" "2026-12-01 10:00:00" "Od prosince u nás masíruje nová kolegyně, specialistka na olejovou masáž."
 
-# Obsah stránek z patternů šablony (jen prázdné stránky). Hero dostane ukázkovou fotku.
+# Obsah stránek z patternů šablony (jen prázdné stránky; SEED_REFILL=1 přepíše i vyplněné).
+# Hero dostane ukázkovou fotku.
 fill_from_pattern() {
-  [ -n "$(wp post get "$1" --field=post_content)" ] && return
+  [ "${SEED_REFILL:-0}" != 1 ] && [ -n "$(wp post get "$1" --field=post_content)" ] && return
   PAGE="$1" PATTERN="$2" PHOTO="$photo" wp eval '
     $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( getenv( "PATTERN" ) );
     if ( ! $pattern ) { WP_CLI::error( "Pattern " . getenv( "PATTERN" ) . " chybí." ); }
@@ -137,7 +160,8 @@ fill_from_pattern() {
       "<!-- wp:annalou/hero " . wp_json_encode( array( "align" => "full", "mediaId" => $photo, "mediaUrl" => (string) wp_get_attachment_url( $photo ) ) ) . " -->",
       $pattern["content"]
     );
-    wp_update_post( array( "ID" => (int) getenv( "PAGE" ), "post_content" => $content ), true );
+    // wp_update_post čeká oslashovaná data; bez wp_slash by zmizela zpětná lomítka z \u002d v atributech bloků.
+    wp_update_post( wp_slash( array( "ID" => (int) getenv( "PAGE" ), "post_content" => $content ) ), true );
   '
 }
 fill_from_pattern "$front" annalou/page-home
@@ -155,7 +179,7 @@ if [ -z "$(wp post list --post_type=wp_navigation --title='Hlavní menu' --field
 fi
 
 # Patička e-mailů WooCommerce: údaje salonu přes zástupné symboly šablony.
-wp option update woocommerce_email_footer_text 'Anna Lou · {annalou_address} · {annalou_phone} · {annalou_email}'
+wp option update woocommerce_email_footer_text $'Anna Lou\n{annalou_address}\n{annalou_phone}\n{annalou_email}'
 
 wp cache flush
 echo "Hotovo: $WP_URL (admin: $WP_ADMIN_USER), e-maily: http://localhost:${MAILPIT_PORT:-8025}"

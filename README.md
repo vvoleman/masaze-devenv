@@ -33,6 +33,7 @@ make init      # .env, naklonuje šablonu a pluginy do ./src, build, start, seed
 make up          spustí prostředí
 make stop        zastaví (data zůstanou)
 make seed        doplní/obnoví testovací data (idempotentní)
+make seed SEED_REFILL=1   přepíše obsah úvodní stránky, Masáží, Ceníku a Kurzů z patternů šablony
 make reset       smaže WP i databázi a postaví vše znovu
 make wp a="…"    WP-CLI, např. make wp a="plugin list"
 make shell       shell ve WP kontejneru
@@ -49,7 +50,7 @@ GitHub Actions se záměrně nepoužívají (free tier). Kontroly běží lokál
 
 - Nainstaluje WordPress v češtině, časové pásmo Praha, hezké odkazy.
 - WooCommerce: CZ, CZK bez desetin, HPOS, jen **bankovní převod** s testovacím účtem.
-- Poukazy jako variabilní virtuální produkty podle délky masáže (ilustrační ceny).
+- Masáže jako variabilní virtuální produkty v kategorii **Masáže** (varianta = délka, ceny podle ceníku z návrhu). Jsou jediným zdrojem názvů, popisků a cen: čte je úvodní stránka, stránka Masáže i Ceník. Doporučené produkty (hvězdička) se ukazují na úvodní stránce.
 - Stránky (Úvod z patternu homepage, Masáže, Ceník, Kurzy, Kontakt, Novinky, právní stránky), hlavní menu, logo, ukázkové novinky; aktivuje šablonu `annalou` a pluginy `annalou-core` a `annalou-vouchers`.
 - Všechny e-maily jdou do Mailpitu (mu-plugin `docker/mu-plugins/dev-mailpit.php`, aktivní jen při `WP_ENVIRONMENT_TYPE=local`).
 
