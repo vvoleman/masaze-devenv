@@ -8,6 +8,7 @@ x-wp-env: &wp-env
   WORDPRESS_DEBUG: "1"
   WORDPRESS_CONFIG_EXTRA: |
     define('WP_ENVIRONMENT_TYPE', 'local');
+    define('WP_DEVELOPMENT_MODE', 'theme');
     define('WP_DEBUG_LOG', '/var/www/html/wp-content/debug.log');
     define('WP_DEBUG_DISPLAY', false);
     define('SCRIPT_DEBUG', true);
