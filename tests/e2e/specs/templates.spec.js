@@ -47,3 +47,25 @@ test( 'nákup poukazu: detail → košík → pokladna → potvrzení s platbou'
 	await expect( payment.locator( '.vvoleman-order-payment__qr img' ) ).toBeVisible();
 	await expect( page.locator( '.annalou-thanks__summary' ) ).toContainText( 'Petra Malá' );
 } );
+
+test( 'mini košík: prázdný a po přidání poukazu', async ( { page } ) => {
+	await page.goto( '/' );
+	await page.click( '.wc-block-mini-cart__button' );
+	const drawer = page.locator( '.wc-block-mini-cart__drawer' );
+	await expect( drawer.locator( '.annalou-cart-empty' ) ).toContainText( 'Košík je zatím prázdný' );
+	await expect( drawer.locator( '.wc-block-mini-cart__shopping-button' ) ).toHaveText( 'Vybrat poukaz' );
+
+	await page.goto( '/product/thajska-olejova-masaz/' );
+	await page.locator( '.annalou-tile' ).nth( 1 ).click();
+	await page.fill( '#vvoleman-recipient', 'Jana Nováková' );
+	await Promise.all( [ page.waitForLoadState( 'networkidle' ), page.click( '.single_add_to_cart_button' ) ] );
+
+	await page.goto( '/' );
+	await page.click( '.wc-block-mini-cart__button' );
+	await expect( drawer.locator( '.wc-block-mini-cart__title' ) ).toHaveText( /Košík\s*\(1\)/ );
+	await expect( drawer.locator( '.wc-block-components-product-details__pro-koho' ) ).toContainText( 'Jana Nováková' );
+	await expect( drawer.locator( '.wc-block-mini-cart__footer-subtotal' ) ).toContainText( 'Celkem' );
+	await expect( drawer.locator( '.wc-block-mini-cart__footer-checkout' ) ).toHaveText( 'K pokladně' );
+	await expect( drawer.locator( '.wc-block-mini-cart__footer-cart' ) ).toHaveText( 'Zobrazit košík' );
+	await expect( drawer ).not.toContainText( '·' );
+} );

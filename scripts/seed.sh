@@ -166,6 +166,16 @@ fill_from_pattern() {
       "<!-- wp:annalou/hero " . wp_json_encode( array( "align" => "full", "mediaId" => $photo, "mediaUrl" => (string) wp_get_attachment_url( $photo ) ) ) . " -->",
       $pattern["content"]
     );
+    // Prázdné fotky (obrázek s třídou annalou-photo) dostanou ukázkovou fotku, jinak by se na webu nezobrazily.
+    $content = preg_replace_callback(
+      "#<!-- wp:image (\{[^{}]*\"className\":\"annalou-photo\"[^{}]*\}) -->\s*<figure class=\"([^\"]*)\"><img alt=\"\"( style=\"[^\"]*\")?/>#",
+      static function ( array $m ) use ( $photo ): string {
+        $attrs = array( "id" => $photo ) + (array) json_decode( $m[1], true );
+        $img   = sprintf( "<img src=\"%s\" alt=\"\" class=\"wp-image-%d\"%s/>", esc_url( (string) wp_get_attachment_image_url( $photo, "large" ) ), $photo, $m[3] ?? "" );
+        return "<!-- wp:image " . wp_json_encode( $attrs, JSON_UNESCAPED_SLASHES ) . " -->\n<figure class=\"" . $m[2] . "\">" . $img;
+      },
+      $content
+    );
     // wp_update_post čeká oslashovaná data; bez wp_slash by zmizela zpětná lomítka z \u002d v atributech bloků.
     wp_update_post( wp_slash( array( "ID" => (int) getenv( "PAGE" ), "post_content" => $content ) ), true );
   '
@@ -174,6 +184,7 @@ fill_from_pattern "$front" annalou/page-home
 fill_from_pattern "$masaze" annalou/services-list
 fill_from_pattern "$cenik" annalou/pricelist
 fill_from_pattern "$kurzy" annalou/page-courses
+fill_from_pattern "$kontakt" annalou/contact-media
 cart=$(wp option get woocommerce_cart_page_id)
 fill_from_pattern "$cart" annalou/page-cart woo
 wp post update "$cart" --post_title="Váš košík" --post_name=kosik >/dev/null
