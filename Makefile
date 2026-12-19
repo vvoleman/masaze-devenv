@@ -40,6 +40,8 @@ reset: ## Smaže WordPress i databázi (volumes) a postaví vše znovu
 	$(MAKE) up seed
 
 seed: ## Nainstaluje WP, Woo, češtinu, platbu převodem, poukazy a stránky
+	@# Po `up` kontejner ještě chvíli kopíruje WordPress do prázdného volume; počká se nejvýš 120 s.
+	@$(DC) exec -T wordpress bash -c 'for i in $$(seq 1 60); do [ -f /var/www/html/wp-includes/version.php ] && [ -f /var/www/html/wp-config.php ] && exit 0; sleep 2; done; echo "WordPress se do 120 s nenakopíroval." >&2; exit 1'
 	$(DC) exec -T -u root wordpress chown www-data:www-data /var/www/html/wp-content /var/www/html/wp-content/plugins /var/www/html/wp-content/themes
 	$(DC) exec -T -u www-data -e HOME=/tmp -e WP_URL=$(WP_URL) -e WP_ADMIN_USER=$(WP_ADMIN_USER) \
 		-e WP_ADMIN_PASSWORD=$(WP_ADMIN_PASSWORD) -e WP_ADMIN_EMAIL=$(WP_ADMIN_EMAIL) -e MAILPIT_PORT=$(MAILPIT_PORT) -e SEED_REFILL=$(SEED_REFILL) \
