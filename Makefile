@@ -4,7 +4,7 @@ export
 
 DC    := docker compose
 WPX   := $(DC) exec -T -u www-data -e HOME=/tmp wordpress
-TOOLS := $(DC) run --rm --user $$(id -u):$$(id -g) tools
+TOOLS := $(DC) run --rm --user $$(id -u):$$(id -g) -e HOME=/tmp -e npm_config_cache=/tmp/.npm tools
 
 THEME_REPO  ?= git@github.com:vvoleman/masaze-theme.git
 PLUGIN_REPO ?= git@github.com:vvoleman/masaze-vouchers.git
