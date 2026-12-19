@@ -41,7 +41,7 @@ for gw in cod cheque paypal; do
 done
 # Převod: účty BACS nejdou nastavit přes REST (account_details není textové pole), proto přímo options.
 wp option update woocommerce_bacs_settings --format=json \
-  '{"enabled":"yes","title":"Bankovní převod","description":"Platbu pošlete převodem na náš účet. Jako variabilní symbol uveďte číslo objednávky.","instructions":"","account_details":""}'
+  '{"enabled":"yes","title":"Bankovní převod","description":"Po odeslání objednávky uvidíte číslo účtu a variabilní symbol. Stejné údaje vám pošleme e-mailem. Poukaz odešleme po připsání platby.","instructions":"","account_details":""}'
 wp option update woocommerce_bacs_accounts --format=json \
   '[{"account_name":"Anna Lou (TEST)","account_number":"123456789","bank_name":"Testovací banka","sort_code":"0100","iban":"CZ6501000000000123456789","bic":"KOMBCZPP"}]'
 
@@ -88,6 +88,9 @@ service "Masáž lávovými kameny" "Nahřáté lávové kameny a olej prohřej�
 service "Baňkování" "Podtlakové baňky uvolní ztuhlé svaly zad a prokrví tkáně." false "30 min=1000"
 service "Medová masáž zad" "Detoxikační masáž zad medem, který vytahuje toxiny a prohřívá." false "30 min=1000"
 service "Kraniosakrální terapie" "Velmi jemná terapie hlavy a páteře. Pomáhá při stresu, nespavosti a bolestech hlavy." false "30 min=1500"
+# Štítek „Nejoblíbenější“ v obchodě = značka produktu nejoblibenejsi (v administraci Produkty → Štítky).
+wp term get product_tag nejoblibenejsi --by=slug >/dev/null 2>&1 || wp term create product_tag "Nejoblíbenější" --slug=nejoblibenejsi >/dev/null
+wp post term set "$(wp post list --post_type=product --title="Thajská olejová masáž" --field=ID | head -n1)" product_tag nejoblibenejsi --by=slug >/dev/null
 
 # Základní stránky (slug => název).
 page_id() { wp post list --post_type=page --name="$1" --field=ID --post_status=any | head -n1; }
@@ -147,10 +150,13 @@ post "Kraniosakrální terapie" "2026-03-06 10:00:00" "Tato terapie je nyní dos
 post "Vánoční poukazy" "2026-11-20 10:00:00" "Poukaz pod stromeček stihnete objednat do 22. prosince. Přijde e-mailem jako PDF."
 post "Nová masérka v týmu" "2026-12-01 10:00:00" "Od prosince u nás masíruje nová kolegyně, specialistka na olejovou masáž."
 
-# Obsah stránek z patternů šablony (jen prázdné stránky; SEED_REFILL=1 přepíše i vyplněné).
+# Obsah stránek z patternů šablony (jen prázdné stránky nebo s výchozím obsahem WooCommerce bez prvků šablony;
+# SEED_REFILL=1 přepíše i vyplněné).
 # Hero dostane ukázkovou fotku.
 fill_from_pattern() {
-  [ "${SEED_REFILL:-0}" != 1 ] && [ -n "$(wp post get "$1" --field=post_content)" ] && return
+  local current
+  current=$(wp post get "$1" --field=post_content)
+  [ "${SEED_REFILL:-0}" != 1 ] && [ -n "$current" ] && { [ "${3:-}" != woo ] || grep -q annalou- <<<"$current"; } && return
   PAGE="$1" PATTERN="$2" PHOTO="$photo" wp eval '
     $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( getenv( "PATTERN" ) );
     if ( ! $pattern ) { WP_CLI::error( "Pattern " . getenv( "PATTERN" ) . " chybí." ); }
@@ -168,6 +174,12 @@ fill_from_pattern "$front" annalou/page-home
 fill_from_pattern "$masaze" annalou/services-list
 fill_from_pattern "$cenik" annalou/pricelist
 fill_from_pattern "$kurzy" annalou/page-courses
+cart=$(wp option get woocommerce_cart_page_id)
+fill_from_pattern "$cart" annalou/page-cart woo
+wp post update "$cart" --post_title="Váš košík" --post_name=kosik >/dev/null
+checkout=$(wp option get woocommerce_checkout_page_id)
+fill_from_pattern "$checkout" annalou/page-checkout woo
+wp post update "$checkout" --post_title="Pokladna" --post_name=pokladna >/dev/null
 wp post update "$masaze" --post_title="Naše masáže" --page_template=page-wide --post_excerpt="Poprvé na masáži? Přijďte osprchovaní a s dobrou náladou, o zbytek se postaráme." >/dev/null
 wp post update "$cenik" --post_title="Ceník masáží" --page_template=page-wide --post_excerpt="Platný od října 2023. Ceny jsou v Kč za jednu masáž." >/dev/null
 
