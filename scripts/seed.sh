@@ -39,8 +39,11 @@ wp option update woocommerce_email_from_address 'info@masazeusti.test'
 for gw in cod cheque paypal; do
   wp wc payment_gateway update "$gw" --enabled=false --user=1 >/dev/null 2>&1 || true
 done
-wp wc payment_gateway update bacs --enabled=true --user=1 \
-  --settings='{"title":"Bankovní převod","account_details":[{"account_name":"Anna Lou (TEST)","account_number":"123456789","sort_code":"0100","bank_name":"Testovací banka","iban":"CZ6501000000000123456789","bic":"KOMBCZPP"}]}' >/dev/null || true
+# Převod: účty BACS nejdou nastavit přes REST (account_details není textové pole), proto přímo options.
+wp option update woocommerce_bacs_settings --format=json \
+  '{"enabled":"yes","title":"Bankovní převod","description":"Platbu pošlete převodem na náš účet. Jako variabilní symbol uveďte číslo objednávky.","instructions":"","account_details":""}'
+wp option update woocommerce_bacs_accounts --format=json \
+  '[{"account_name":"Anna Lou (TEST)","account_number":"123456789","bank_name":"Testovací banka","sort_code":"0100","iban":"CZ6501000000000123456789","bic":"KOMBCZPP"}]'
 
 # Poukazy: variabilní produkty podle délky (ceny z masazeusti.cz/eshop, ilustrační).
 create_voucher() {

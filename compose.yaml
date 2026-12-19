@@ -73,6 +73,9 @@ services:
       - ${THEME_PATH}:/work/theme
       - ${PLUGIN_PATH}:/work/plugin
       - tools_cache:/tmp/composer
+    environment:
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
     working_dir: /work
 
 volumes:

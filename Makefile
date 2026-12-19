@@ -4,7 +4,7 @@ export
 
 DC    := docker compose
 WPX   := $(DC) exec -T -u www-data -e HOME=/tmp wordpress
-TOOLS := $(DC) run --rm --user $$(id -u):$$(id -g) -e HOME=/tmp -e npm_config_cache=/tmp/.npm tools
+TOOLS := $(DC) run --rm --user $$(id -u):$$(id -g) tools
 
 THEME_REPO  ?= git@github.com:vvoleman/masaze-theme.git
 PLUGIN_REPO ?= git@github.com:vvoleman/masaze-vouchers.git
@@ -39,7 +39,9 @@ reset: ## Smaže WordPress i databázi (volumes) a postaví vše znovu
 
 seed: ## Nainstaluje WP, Woo, češtinu, platbu převodem, poukazy a stránky
 	$(DC) exec -T -u root wordpress chown www-data:www-data /var/www/html/wp-content /var/www/html/wp-content/plugins /var/www/html/wp-content/themes
-	$(WPX) bash /scripts/seed.sh
+	$(DC) exec -T -u www-data -e HOME=/tmp -e WP_URL=$(WP_URL) -e WP_ADMIN_USER=$(WP_ADMIN_USER) \
+		-e WP_ADMIN_PASSWORD=$(WP_ADMIN_PASSWORD) -e WP_ADMIN_EMAIL=$(WP_ADMIN_EMAIL) -e MAILPIT_PORT=$(MAILPIT_PORT) \
+		wordpress bash /scripts/seed.sh
 
 wp: ## WP-CLI, např. make wp a="plugin list"
 	$(WPX) wp $(a)
