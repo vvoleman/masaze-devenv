@@ -88,6 +88,21 @@ service "Masáž lávovými kameny" "Nahřáté lávové kameny a olej prohřej�
 service "Baňkování" "Podtlakové baňky uvolní ztuhlé svaly zad a prokrví tkáně." false "30 min=1000"
 service "Medová masáž zad" "Detoxikační masáž zad medem, který vytahuje toxiny a prohřívá." false "30 min=1000"
 service "Kraniosakrální terapie" "Velmi jemná terapie hlavy a páteře. Pomáhá při stresu, nespavosti a bolestech hlavy." false "30 min=1500"
+# Časté dotazy kategorie Masáže (detail produktu; v administraci Produkty → Kategorie). Jen když ještě nejsou.
+# {validity} nahradí plugin annalou-core platností poukazu z nastavení vvoleman-vouchers.
+if [ -z "$(wp term meta get "$cat_id" annalou_faq 2>/dev/null)" ]; then
+  CAT="$cat_id" wp eval '
+    $faq = array(
+      array( "question" => "Jak a kdy poukaz dostanu?", "answer" => "Po objednávce vám pošleme platební údaje a QR kód. Jakmile platba dorazí na účet, pošleme poukaz jako PDF e-mailem, obvykle do 1 pracovního dne." ),
+      array( "question" => "Jak dlouho poukaz platí?", "answer" => "{validity} od zaplacení. Po vypršení lze platnost prodloužit za 100 Kč." ),
+      array( "question" => "Jak si obdarovaný objedná termín?", "answer" => "Online přes rezervační systém, nebo telefonicky na {phone}. Při rezervaci uvede kód poukazu. Objednejte se ideálně 7 dní předem a nejpozději 14 dní před koncem platnosti." ),
+      array( "question" => "Můžu termín zrušit nebo přesunout?", "answer" => "Ano, nejpozději 1 den před masáží. V den masáže už to nejde a poukaz propadá." ),
+      array( "question" => "Musí se poukaz tisknout?", "answer" => "Ano, vytištěný poukaz se odevzdává při masáži. Nelze ho vyměnit za hotovost." ),
+    );
+    ( new AnnaLou\Core\Faq\FaqRepository() )->save_term( (int) getenv( "CAT" ), AnnaLou\Core\Domain\Faq\FaqList::from_mixed( $faq ) );
+  '
+fi
+
 # Štítek „Nejoblíbenější“ v obchodě = značka produktu nejoblibenejsi (v administraci Produkty → Štítky).
 wp term get product_tag nejoblibenejsi --by=slug >/dev/null 2>&1 || wp term create product_tag "Nejoblíbenější" --slug=nejoblibenejsi >/dev/null
 wp post term set "$(wp post list --post_type=product --title="Thajská olejová masáž" --field=ID | head -n1)" product_tag nejoblibenejsi --by=slug >/dev/null

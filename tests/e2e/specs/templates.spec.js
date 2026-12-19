@@ -69,3 +69,15 @@ test( 'mini košík: prázdný a po přidání poukazu', async ( { page } ) => {
 	await expect( drawer.locator( '.wc-block-mini-cart__footer-cart' ) ).toHaveText( 'Zobrazit košík' );
 	await expect( drawer ).not.toContainText( '·' );
 } );
+
+test( 'časté dotazy na detailu produktu z kategorie Masáže', async ( { page } ) => {
+	await page.goto( '/product/thajska-olejova-masaz/' );
+	const faq = page.locator( '.wp-block-annalou-product-faq' );
+	await expect( faq.locator( 'summary' ) ).toHaveCount( 5 );
+	await expect( faq.locator( 'details' ).first() ).toHaveAttribute( 'open', '' );
+
+	const validity = faq.locator( 'details', { hasText: 'Jak dlouho poukaz platí?' } );
+	await validity.locator( 'summary' ).click();
+	await expect( validity ).toContainText( '12 měsíců od zaplacení' );
+	await expect( faq ).not.toContainText( /\{(validity|phone)\}/ );
+} );
