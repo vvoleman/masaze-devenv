@@ -92,7 +92,7 @@ for pair in "permanentky=Permanentky" "obchodni-podminky=Obchodní podmínky" "p
   ensure_page "${pair%%=*}" "${pair#*=}" >/dev/null
 done
 wp post update "$kontakt" --page_template=page-contact --post_excerpt="Najdete nás přímo na Mírovém náměstí, v 1. patře nad McDonald's." >/dev/null
-wp post update "$kurzy" --post_excerpt="Rekvalifikační kurz s akreditací MŠMT: Masér pro sportovní a rekondiční masáže." >/dev/null
+wp post update "$kurzy" --post_title="Kurzy masáže" --post_excerpt="Rekvalifikační kurz s akreditací MŠMT: Masér pro sportovní a rekondiční masáže." >/dev/null
 wp option update show_on_front page
 wp option update page_on_front "$front"
 wp option update page_for_posts "$novinky"
@@ -125,20 +125,27 @@ post "Kraniosakrální terapie" "2026-03-06 10:00:00" "Tato terapie je nyní dos
 post "Vánoční poukazy" "2026-11-20 10:00:00" "Poukaz pod stromeček stihnete objednat do 22. prosince. Přijde e-mailem jako PDF."
 post "Nová masérka v týmu" "2026-12-01 10:00:00" "Od prosince u nás masíruje nová kolegyně, specialistka na olejovou masáž."
 
-# Úvodní stránka z patternu annalou/page-home (jen když je prázdná), hero s ukázkovou fotkou.
-if [ -z "$(wp post get "$front" --field=post_content)" ]; then
-  FRONT="$front" PHOTO="$photo" wp eval '
-    $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( "annalou/page-home" );
-    if ( ! $pattern ) { WP_CLI::error( "Pattern annalou/page-home chybí." ); }
+# Obsah stránek z patternů šablony (jen prázdné stránky). Hero dostane ukázkovou fotku.
+fill_from_pattern() {
+  [ -n "$(wp post get "$1" --field=post_content)" ] && return
+  PAGE="$1" PATTERN="$2" PHOTO="$photo" wp eval '
+    $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( getenv( "PATTERN" ) );
+    if ( ! $pattern ) { WP_CLI::error( "Pattern " . getenv( "PATTERN" ) . " chybí." ); }
     $photo   = (int) getenv( "PHOTO" );
     $content = str_replace(
       "<!-- wp:annalou/hero {\"align\":\"full\"} -->",
       "<!-- wp:annalou/hero " . wp_json_encode( array( "align" => "full", "mediaId" => $photo, "mediaUrl" => (string) wp_get_attachment_url( $photo ) ) ) . " -->",
       $pattern["content"]
     );
-    wp_update_post( array( "ID" => (int) getenv( "FRONT" ), "post_content" => $content ), true );
+    wp_update_post( array( "ID" => (int) getenv( "PAGE" ), "post_content" => $content ), true );
   '
-fi
+}
+fill_from_pattern "$front" annalou/page-home
+fill_from_pattern "$masaze" annalou/services-list
+fill_from_pattern "$cenik" annalou/pricelist
+fill_from_pattern "$kurzy" annalou/page-courses
+wp post update "$masaze" --post_title="Naše masáže" --page_template=page-wide --post_excerpt="Poprvé na masáži? Přijďte osprchovaní a s dobrou náladou, o zbytek se postaráme." >/dev/null
+wp post update "$cenik" --post_title="Ceník masáží" --page_template=page-wide --post_excerpt="Platný od října 2023. Ceny jsou v Kč za jednu masáž." >/dev/null
 
 # Hlavní menu (wp_navigation, blok Navigace ho najde jako výchozí).
 if [ -z "$(wp post list --post_type=wp_navigation --title='Hlavní menu' --field=ID)" ]; then
