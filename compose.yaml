@@ -21,7 +21,7 @@ x-wp-env: &wp-env
 x-wp-volumes: &wp-volumes
   - wp_core:/var/www/html
   - ${THEME_PATH}:/var/www/html/wp-content/themes/annalou
-  - ${PLUGIN_PATH}:/var/www/html/wp-content/plugins/annalou-vouchers
+  - ${PLUGIN_PATH}:/var/www/html/wp-content/plugins/vvoleman-vouchers
   - ${CORE_PATH:-./src/masaze-core}:/var/www/html/wp-content/plugins/annalou-core
   - ./docker/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
   - ./scripts:/scripts:ro

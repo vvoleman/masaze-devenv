@@ -60,6 +60,14 @@ xdebug-on: ## Zapne Xdebug a restartuje WP
 xdebug-off: ## Vypne Xdebug
 	sed -i 's/^XDEBUG_MODE=.*/XDEBUG_MODE=off/' .env && $(DC) up -d wordpress
 
+i18n: ## Překlady pluginu poukazů: .pot ze zdrojů, z cs_CZ.po pak .mo a JSON pro skripty (.po se upravuje ručně)
+	$(DC) exec -T -u www-data wordpress bash -c 'set -e; rm -rf /tmp/l10n; cp -r wp-content/plugins/vvoleman-vouchers/languages /tmp/l10n; cd wp-content/plugins/vvoleman-vouchers; \
+	  wp i18n make-pot . /tmp/l10n/vvoleman-vouchers.pot --slug=vvoleman-vouchers --domain=vvoleman-vouchers --exclude=vendor,tests,dist,bin,node_modules; \
+	  cd /tmp/l10n; wp i18n update-po vvoleman-vouchers.pot vvoleman-vouchers-cs_CZ.po; rm -f *.json *.mo; wp i18n make-mo vvoleman-vouchers-cs_CZ.po .; \
+	  cp vvoleman-vouchers-cs_CZ.po /tmp/po.bak; wp i18n make-json vvoleman-vouchers-cs_CZ.po .; mv /tmp/po.bak vvoleman-vouchers-cs_CZ.po'
+	rm -f src/masaze-vouchers/languages/*.json src/masaze-vouchers/languages/*.mo
+	$(DC) cp wordpress:/tmp/l10n/. src/masaze-vouchers/languages/
+
 install: ## composer install + npm ci v šabloně a pluginech
 	$(TOOLS) bash -c 'set -e; cd theme && composer install && npm ci; cd ../plugin && composer install; cd ../core && composer install && npm ci'
 

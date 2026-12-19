@@ -19,7 +19,7 @@ wp plugin install woocommerce --activate
 wp language plugin install woocommerce cs_CZ || true
 wp plugin delete hello akismet 2>/dev/null || true
 wp theme activate annalou
-wp plugin activate annalou-core annalou-vouchers
+wp plugin activate annalou-core vvoleman-vouchers
 
 # WooCommerce: Česko, CZK, jen platba převodem, bez dopravy (poukazy jsou virtuální).
 wp option update woocommerce_default_country 'CZ'

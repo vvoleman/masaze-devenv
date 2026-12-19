@@ -8,7 +8,7 @@ const pages = [
 	[ 'Novinky', '/novinky/', '.wp-block-post-template' ],
 	[ 'Kontakt', '/kontakt/', '.annalou-page-header' ],
 	[ 'Obchod', '/darkove-poukazy/', '.annalou-shop__grid .wc-block-product' ],
-	[ 'Detail produktu', '/product/thajska-olejova-masaz/', '.annalou-voucher-preview' ],
+	[ 'Detail produktu', '/product/thajska-olejova-masaz/', '.vvoleman-voucher-preview' ],
 	[ 'Prázdný košík', '/kosik/', '.annalou-cart-empty' ],
 	[ '404', '/tahle-stranka-neexistuje/', '.annalou-card' ],
 ];
@@ -27,7 +27,7 @@ for ( const [ name, path, selector ] of pages ) {
 test( 'nákup poukazu: detail → košík → pokladna → potvrzení s platbou', async ( { page } ) => {
 	await page.goto( '/product/thajska-olejova-masaz/' );
 	await page.locator( '.annalou-tile' ).nth( 1 ).click();
-	await page.fill( '#annalou-recipient', 'Petra Malá' );
+	await page.fill( '#vvoleman-recipient', 'Petra Malá' );
 	await expect( page.locator( '[data-voucher=recipient]' ) ).toHaveText( 'Petra Malá' );
 	await Promise.all( [ page.waitForLoadState( 'networkidle' ), page.click( '.single_add_to_cart_button' ) ] );
 
@@ -42,8 +42,8 @@ test( 'nákup poukazu: detail → košík → pokladna → potvrzení s platbou'
 	await page.check( '.wc-block-checkout__terms input[type=checkbox]' );
 	await Promise.all( [ page.waitForURL( /order-received/, { timeout: 30_000 } ), page.click( '.wc-block-components-checkout-place-order-button' ) ] );
 
-	const payment = page.locator( '.annalou-order-payment' );
+	const payment = page.locator( '.vvoleman-order-payment' );
 	await expect( payment ).toContainText( 'Variabilní symbol' );
-	await expect( payment.locator( '.annalou-order-payment__qr img' ) ).toBeVisible();
+	await expect( payment.locator( '.vvoleman-order-payment__qr img' ) ).toBeVisible();
 	await expect( page.locator( '.annalou-thanks__summary' ) ).toContainText( 'Petra Malá' );
 } );
