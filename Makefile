@@ -8,6 +8,7 @@ TOOLS := $(DC) run --rm --user $$(id -u):$$(id -g) tools
 
 THEME_REPO  ?= git@github.com:vvoleman/masaze-theme.git
 PLUGIN_REPO ?= git@github.com:vvoleman/masaze-vouchers.git
+CORE_REPO   ?= git@github.com:vvoleman/masaze-core.git
 
 .PHONY: help init clone up down stop reset seed wp shell logs xdebug-on xdebug-off \
         install build lint analyse test audit check e2e zip
@@ -19,9 +20,10 @@ init: ## První spuštění: .env, klon rep, build, start, seed
 	@[ -f .env ] || { cp .env.example .env; echo "Vytvořen .env, změň hesla."; }
 	$(MAKE) clone up install build seed
 
-clone: ## Naklonuje šablonu a plugin do ./src (pokud tam nejsou)
+clone: ## Naklonuje šablonu a pluginy do ./src (pokud tam nejsou)
 	@[ -d src/masaze-theme/.git ]    || git clone $(THEME_REPO) src/masaze-theme
 	@[ -d src/masaze-vouchers/.git ] || git clone $(PLUGIN_REPO) src/masaze-vouchers
+	@[ -d src/masaze-core/.git ]     || git clone $(CORE_REPO) src/masaze-core
 
 up: ## Spustí prostředí
 	$(DC) up -d --build --wait
@@ -58,30 +60,30 @@ xdebug-on: ## Zapne Xdebug a restartuje WP
 xdebug-off: ## Vypne Xdebug
 	sed -i 's/^XDEBUG_MODE=.*/XDEBUG_MODE=off/' .env && $(DC) up -d wordpress
 
-install: ## composer install + npm ci v šabloně i pluginu
-	$(TOOLS) bash -c 'set -e; cd theme && composer install && npm ci; cd ../plugin && composer install'
+install: ## composer install + npm ci v šabloně a pluginech
+	$(TOOLS) bash -c 'set -e; cd theme && composer install && npm ci; cd ../plugin && composer install; cd ../core && composer install && npm ci'
 
-build: ## Build bloků šablony
-	$(TOOLS) bash -c 'cd theme && npm run build'
+build: ## Build bloků šablony a pluginu údajů salonu
+	$(TOOLS) bash -c 'set -e; cd theme && npm run build; cd ../core && npm run build'
 
 lint: ## PHPCS (WordPress + bezpečnostní pravidla)
-	$(TOOLS) bash -c 'set -e; cd theme && composer lint; cd ../plugin && composer lint'
+	$(TOOLS) bash -c 'set -e; cd theme && composer lint; cd ../plugin && composer lint; cd ../core && composer lint'
 
 analyse: ## PHPStan
-	$(TOOLS) bash -c 'set -e; cd theme && composer analyse; cd ../plugin && composer analyse'
+	$(TOOLS) bash -c 'set -e; cd theme && composer analyse; cd ../plugin && composer analyse; cd ../core && composer analyse'
 
-test: ## PHPUnit (plugin)
-	$(TOOLS) bash -c 'cd plugin && composer test'
+test: ## PHPUnit (pluginy)
+	$(TOOLS) bash -c 'set -e; cd plugin && composer test; cd ../core && composer test'
 
 audit: ## Zranitelné závislosti (composer audit, npm audit)
-	$(TOOLS) bash -c 'set -e; cd theme && composer audit && npm audit --omit=dev; cd ../plugin && composer audit'
+	$(TOOLS) bash -c 'set -e; cd theme && composer audit && npm audit --omit=dev; cd ../plugin && composer audit; cd ../core && composer audit && npm audit --omit=dev'
 
 check: lint analyse test audit ## Vše výše najednou (místo GitHub Actions)
 
 e2e: ## Playwright testy proti běžícímu webu
 	cd tests/e2e && npm ci && npx playwright install chromium && WP_URL=$(WP_URL) WP_ADMIN_USER=$(WP_ADMIN_USER) WP_ADMIN_PASSWORD=$(WP_ADMIN_PASSWORD) MAILPIT_URL=http://localhost:$(MAILPIT_PORT) npx playwright test
 
-zip: ## Release ZIPy šablony a pluginu do ./dist
+zip: ## Release ZIPy šablony a pluginů do ./dist
 	mkdir -p dist
-	$(TOOLS) bash -c 'set -e; cd theme && composer release; cd ../plugin && composer release'
-	cp src/masaze-theme/dist/*.zip src/masaze-vouchers/dist/*.zip dist/
+	$(TOOLS) bash -c 'set -e; cd theme && composer release; cd ../plugin && composer release; cd ../core && composer release'
+	cp src/masaze-theme/dist/*.zip src/masaze-vouchers/dist/*.zip src/masaze-core/dist/*.zip dist/

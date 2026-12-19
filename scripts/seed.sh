@@ -19,7 +19,7 @@ wp plugin install woocommerce --activate
 wp language plugin install woocommerce cs_CZ || true
 wp plugin delete hello akismet 2>/dev/null || true
 wp theme activate annalou
-wp plugin activate annalou-vouchers
+wp plugin activate annalou-core annalou-vouchers
 
 # WooCommerce: Česko, CZK, jen platba převodem, bez dopravy (poukazy jsou virtuální).
 wp option update woocommerce_default_country 'CZ'
@@ -110,6 +110,35 @@ if [ -z "$(wp theme mod get custom_logo --field=value 2>/dev/null)" ]; then
 fi
 photo=$(wp post list --post_type=attachment --title="Salon (ukázka)" --field=ID | head -n1)
 [ -n "$photo" ] || photo=$(wp media import "$theme_dir/docs/design/html/assets/salon.jpg" --title="Salon (ukázka)" --alt="Masérky Anna Lou při masáži" --porcelain)
+
+# Ukázkové novinky (pro sekci Nejnovější příspěvky).
+post() {
+  [ -n "$(wp post list --post_type=post --title="$1" --field=ID)" ] && return
+  wp post create --post_type=post --post_status=publish --post_title="$1" --post_date="$2" --post_excerpt="$3" \
+    --post_content="<!-- wp:paragraph --><p>$3</p><!-- /wp:paragraph -->" >/dev/null
+}
+# Výchozí příspěvek WordPressu do koše (ať v novinkách nestraší).
+for t in "Hello world!" "Ahoj všichni!"; do
+  for id in $(wp post list --post_type=post --title="$t" --field=ID); do wp post delete "$id" >/dev/null; done
+done
+post "Kraniosakrální terapie" "2026-03-06 10:00:00" "Tato terapie je nyní dostupná i u nás. Je jemná a přesto velmi účinná."
+post "Vánoční poukazy" "2026-11-20 10:00:00" "Poukaz pod stromeček stihnete objednat do 22. prosince. Přijde e-mailem jako PDF."
+post "Nová masérka v týmu" "2026-12-01 10:00:00" "Od prosince u nás masíruje nová kolegyně, specialistka na olejovou masáž."
+
+# Úvodní stránka z patternu annalou/page-home (jen když je prázdná), hero s ukázkovou fotkou.
+if [ -z "$(wp post get "$front" --field=post_content)" ]; then
+  FRONT="$front" PHOTO="$photo" wp eval '
+    $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( "annalou/page-home" );
+    if ( ! $pattern ) { WP_CLI::error( "Pattern annalou/page-home chybí." ); }
+    $photo   = (int) getenv( "PHOTO" );
+    $content = str_replace(
+      "<!-- wp:annalou/hero {\"align\":\"full\"} -->",
+      "<!-- wp:annalou/hero " . wp_json_encode( array( "align" => "full", "mediaId" => $photo, "mediaUrl" => (string) wp_get_attachment_url( $photo ) ) ) . " -->",
+      $pattern["content"]
+    );
+    wp_update_post( array( "ID" => (int) getenv( "FRONT" ), "post_content" => $content ), true );
+  '
+fi
 
 # Hlavní menu (wp_navigation, blok Navigace ho najde jako výchozí).
 if [ -z "$(wp post list --post_type=wp_navigation --title='Hlavní menu' --field=ID)" ]; then

@@ -22,6 +22,7 @@ x-wp-volumes: &wp-volumes
   - wp_core:/var/www/html
   - ${THEME_PATH}:/var/www/html/wp-content/themes/annalou
   - ${PLUGIN_PATH}:/var/www/html/wp-content/plugins/annalou-vouchers
+  - ${CORE_PATH:-./src/masaze-core}:/var/www/html/wp-content/plugins/annalou-core
   - ./docker/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
   - ./scripts:/scripts:ro
 
@@ -73,6 +74,7 @@ services:
     volumes:
       - ${THEME_PATH}:/work/theme
       - ${PLUGIN_PATH}:/work/plugin
+      - ${CORE_PATH:-./src/masaze-core}:/work/core
       - tools_cache:/tmp/composer
     environment:
       HOME: /tmp
