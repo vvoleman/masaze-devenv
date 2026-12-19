@@ -60,13 +60,20 @@ xdebug-on: ## Zapne Xdebug a restartuje WP
 xdebug-off: ## Vypne Xdebug
 	sed -i 's/^XDEBUG_MODE=.*/XDEBUG_MODE=off/' .env && $(DC) up -d wordpress
 
-i18n: ## Překlady pluginu poukazů: .pot ze zdrojů, z cs_CZ.po pak .mo a JSON pro skripty (.po se upravuje ručně)
-	$(DC) exec -T -u www-data wordpress bash -c 'set -e; rm -rf /tmp/l10n; cp -r wp-content/plugins/vvoleman-vouchers/languages /tmp/l10n; cd wp-content/plugins/vvoleman-vouchers; \
-	  wp i18n make-pot . /tmp/l10n/vvoleman-vouchers.pot --slug=vvoleman-vouchers --domain=vvoleman-vouchers --exclude=vendor,tests,dist,bin,node_modules; \
-	  cd /tmp/l10n; wp i18n update-po vvoleman-vouchers.pot vvoleman-vouchers-cs_CZ.po; rm -f *.json *.mo; wp i18n make-mo vvoleman-vouchers-cs_CZ.po .; \
-	  cp vvoleman-vouchers-cs_CZ.po /tmp/po.bak; wp i18n make-json vvoleman-vouchers-cs_CZ.po .; mv /tmp/po.bak vvoleman-vouchers-cs_CZ.po'
-	rm -f src/masaze-vouchers/languages/*.json src/masaze-vouchers/languages/*.mo
-	$(DC) cp wordpress:/tmp/l10n/. src/masaze-vouchers/languages/
+i18n: ## Překlady pluginů (poukazy, core): .pot ze zdrojů, z cs_CZ.po pak .mo a JSON pro skripty (.po se upravuje ručně)
+	$(call i18n_plugin,vvoleman-vouchers,src/masaze-vouchers)
+	$(call i18n_plugin,vvoleman-core,src/masaze-core)
+
+# $(1) = slug a text domain pluginu, $(2) = složka repa.
+define i18n_plugin
+	$(DC) exec -T -u www-data wordpress bash -c 'set -e; rm -rf /tmp/l10n; cp -r wp-content/plugins/$(1)/languages /tmp/l10n; cd wp-content/plugins/$(1); \
+	  wp i18n make-pot . /tmp/l10n/$(1).pot --slug=$(1) --domain=$(1) --exclude=vendor,tests,dist,bin,node_modules; \
+	  cd /tmp/l10n; [ -f $(1)-cs_CZ.po ] || cp $(1).pot $(1)-cs_CZ.po; \
+	  wp i18n update-po $(1).pot $(1)-cs_CZ.po; rm -f *.json *.mo; wp i18n make-mo $(1)-cs_CZ.po .; \
+	  cp $(1)-cs_CZ.po /tmp/po.bak; wp i18n make-json $(1)-cs_CZ.po .; mv /tmp/po.bak $(1)-cs_CZ.po'
+	rm -f $(2)/languages/*.json $(2)/languages/*.mo
+	$(DC) cp wordpress:/tmp/l10n/. $(2)/languages/
+endef
 
 install: ## composer install + npm ci v šabloně a pluginech
 	$(TOOLS) bash -c 'set -e; cd theme && composer install && npm ci; cd ../plugin && composer install; cd ../core && composer install && npm ci'

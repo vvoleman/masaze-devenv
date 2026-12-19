@@ -3,10 +3,16 @@ const { test, expect } = require( '@playwright/test' );
 
 test( 'homepage vykreslí hero s obloukem', async ( { page } ) => {
 	await page.goto( '/' );
-	const hero = page.locator( '.wp-block-annalou-hero' );
+	const hero = page.locator( '.wp-block-vvoleman-theme-hero' );
 	await expect( hero ).toBeVisible();
 	await expect( hero.locator( 'h1' ) ).not.toBeEmpty();
-	await expect( hero.locator( '.annalou-hero__arc' ) ).toBeAttached();
+	await expect( hero.locator( '.vt-hero__arc' ) ).toBeAttached();
+} );
+
+test( 'údaje provozovny z vvoleman-core v horní liště a patičce', async ( { page } ) => {
+	await page.goto( '/' );
+	await expect( page.locator( '.wp-block-vvoleman-core-topbar' ) ).toContainText( '725 281 398' );
+	await expect( page.locator( '.wp-block-vvoleman-core-contact-card' ).first() ).toContainText( 'Mírové náměstí 33' );
 } );
 
 test( 'bezpečnostní hlavičky a skrytí uživatelů', async ( { request } ) => {

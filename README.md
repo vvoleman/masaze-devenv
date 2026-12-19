@@ -51,16 +51,16 @@ GitHub Actions se záměrně nepoužívají (free tier). Kontroly běží lokál
 - Nainstaluje WordPress v češtině, časové pásmo Praha, hezké odkazy.
 - WooCommerce: CZ, CZK bez desetin, HPOS, jen **bankovní převod** s testovacím účtem.
 - Masáže jako variabilní virtuální produkty v kategorii **Masáže** (varianta = délka, ceny podle ceníku z návrhu). Jsou jediným zdrojem názvů, popisků a cen: čte je úvodní stránka, stránka Masáže i Ceník. Doporučené produkty (hvězdička) se ukazují na úvodní stránce.
-- Stránky (Úvod z patternu homepage, Masáže, Ceník, Kurzy, Kontakt, Novinky, právní stránky), hlavní menu, logo, ukázkové novinky; aktivuje šablonu `annalou` a pluginy `annalou-core` a `vvoleman-vouchers`.
+- Stránky (Úvod z patternu homepage, Masáže, Ceník, Kurzy, Kontakt, Novinky, právní stránky), hlavní menu, logo, ukázkové novinky; aktivuje šablonu `vvoleman-masaze` a pluginy `vvoleman-core` a `vvoleman-vouchers`.
 - Všechny e-maily jdou do Mailpitu (mu-plugin `docker/mu-plugins/dev-mailpit.php`, aktivní jen při `WP_ENVIRONMENT_TYPE=local`).
 
 ## Xdebug v PhpStormu
 
 1. `make xdebug-on` (vypnutí `make xdebug-off`; vypnutý Xdebug nezpomaluje).
 2. PhpStorm → *Settings → PHP → Servers*: přidej server **`masaze`**, host `localhost`, port `8080`, debugger Xdebug, zapni *Use path mappings*:
-   - `src/masaze-theme` → `/var/www/html/wp-content/themes/annalou`
+   - `src/masaze-theme` → `/var/www/html/wp-content/themes/vvoleman-masaze`
    - `src/masaze-vouchers` → `/var/www/html/wp-content/plugins/vvoleman-vouchers`
-   - `src/masaze-core` → `/var/www/html/wp-content/plugins/annalou-core`
+   - `src/masaze-core` → `/var/www/html/wp-content/plugins/vvoleman-core`
 3. Zapni naslouchání (telefonek) a v prohlížeči použij rozšíření *Xdebug helper* (IDE key `PHPSTORM`) nebo přidej `?XDEBUG_TRIGGER=1`.
 4. Port 9003. Pokud spojení nepřichází, povol ho ve Windows firewallu pro WSL.
 

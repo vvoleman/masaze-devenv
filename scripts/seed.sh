@@ -18,8 +18,31 @@ wp rewrite structure '/%postname%/' --hard
 wp plugin install woocommerce --activate
 wp language plugin install woocommerce cs_CZ || true
 wp plugin delete hello akismet 2>/dev/null || true
-wp theme activate annalou
-wp plugin activate annalou-core vvoleman-vouchers
+wp theme activate vvoleman-masaze
+wp plugin activate vvoleman-core vvoleman-vouchers
+
+# Údaje salonu (Nastavení → Údaje provozovny); plugin vvoleman-core sám žádné nemá. Jen když ještě nejsou uložené.
+if [ -z "$(wp option list --search=vvoleman_core_site_info --field=option_name)" ]; then
+  wp option update vvoleman_core_site_info --format=json <<'JSON'
+{
+  "name": "Anna Lou – thajské relaxační masáže",
+  "phone": "725 281 398",
+  "phone_note": "Objednávky telefonem ideálně ráno 8–9 h.",
+  "email": "info@masazeusti.cz",
+  "street": "Mírové náměstí 33",
+  "postcode": "400 01",
+  "city": "Ústí nad Labem",
+  "address_note": "1. patro nad McDonald's, zvonek „Anna Lou“",
+  "hours": [
+    { "days": "Pondělí–pátek", "time": "9:00–19:00" },
+    { "days": "Sobota–neděle", "time": "víkendová masáž po domluvě" }
+  ],
+  "hours_short": "po–pá 9–19",
+  "booking_note": "Objednávejte se ideálně týden předem",
+  "booking_url": "https://rezervace.masazeusti.cz/"
+}
+JSON
+fi
 
 # WooCommerce: Česko, CZK, jen platba převodem, bez dopravy (poukazy jsou virtuální).
 wp option update woocommerce_default_country 'CZ'
@@ -89,8 +112,8 @@ service "Baňkování" "Podtlakové baňky uvolní ztuhlé svaly zad a prokrví 
 service "Medová masáž zad" "Detoxikační masáž zad medem, který vytahuje toxiny a prohřívá." false "30 min=1000"
 service "Kraniosakrální terapie" "Velmi jemná terapie hlavy a páteře. Pomáhá při stresu, nespavosti a bolestech hlavy." false "30 min=1500"
 # Časté dotazy kategorie Masáže (detail produktu; v administraci Produkty → Kategorie). Jen když ještě nejsou.
-# {validity} nahradí plugin annalou-core platností poukazu z nastavení vvoleman-vouchers.
-if [ -z "$(wp term meta get "$cat_id" annalou_faq 2>/dev/null)" ]; then
+# {validity} nahradí plugin vvoleman-core platností poukazu z nastavení vvoleman-vouchers.
+if [ -z "$(wp term meta get "$cat_id" vvoleman_core_faq 2>/dev/null)" ]; then
   CAT="$cat_id" wp eval '
     $faq = array(
       array( "question" => "Jak a kdy poukaz dostanu?", "answer" => "Po objednávce vám pošleme platební údaje a QR kód. Jakmile platba dorazí na účet, pošleme poukaz jako PDF e-mailem, obvykle do 1 pracovního dne." ),
@@ -99,7 +122,7 @@ if [ -z "$(wp term meta get "$cat_id" annalou_faq 2>/dev/null)" ]; then
       array( "question" => "Můžu termín zrušit nebo přesunout?", "answer" => "Ano, nejpozději 1 den před masáží. V den masáže už to nejde a poukaz propadá." ),
       array( "question" => "Musí se poukaz tisknout?", "answer" => "Ano, vytištěný poukaz se odevzdává při masáži. Nelze ho vyměnit za hotovost." ),
     );
-    ( new AnnaLou\Core\Faq\FaqRepository() )->save_term( (int) getenv( "CAT" ), AnnaLou\Core\Domain\Faq\FaqList::from_mixed( $faq ) );
+    ( new Vvoleman\Core\Faq\FaqRepository() )->save_term( (int) getenv( "CAT" ), Vvoleman\Core\Domain\Faq\FaqList::from_mixed( $faq ) );
   '
 fi
 
@@ -143,7 +166,7 @@ shop=$(wp option get woocommerce_shop_page_id)
 [ -n "$shop" ] && wp eval "wp_update_post( array( 'ID' => (int) $shop, 'post_title' => 'Dárkové poukazy', 'post_name' => 'darkove-poukazy', 'page_template' => 'default' ), true );"
 
 # Logo a dočasná ukázková fotka (vodoznak, jen pro vývoj).
-theme_dir=/var/www/html/wp-content/themes/annalou
+theme_dir=/var/www/html/wp-content/themes/vvoleman-masaze
 if [ -z "$(wp theme mod get custom_logo --field=value 2>/dev/null)" ]; then
   logo=$(wp media import "$theme_dir/assets/images/logo.png" --title="Anna Lou logo" --porcelain)
   wp theme mod set custom_logo "$logo"
@@ -171,19 +194,19 @@ post "Nová masérka v týmu" "2026-12-01 10:00:00" "Od prosince u nás masíruj
 fill_from_pattern() {
   local current
   current=$(wp post get "$1" --field=post_content)
-  [ "${SEED_REFILL:-0}" != 1 ] && [ -n "$current" ] && { [ "${3:-}" != woo ] || grep -q annalou- <<<"$current"; } && return
+  [ "${SEED_REFILL:-0}" != 1 ] && [ -n "$current" ] && { [ "${3:-}" != woo ] || grep -q vt- <<<"$current"; } && return
   PAGE="$1" PATTERN="$2" PHOTO="$photo" wp eval '
     $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( getenv( "PATTERN" ) );
     if ( ! $pattern ) { WP_CLI::error( "Pattern " . getenv( "PATTERN" ) . " chybí." ); }
     $photo   = (int) getenv( "PHOTO" );
     $content = str_replace(
-      "<!-- wp:annalou/hero {\"align\":\"full\"} -->",
-      "<!-- wp:annalou/hero " . wp_json_encode( array( "align" => "full", "mediaId" => $photo, "mediaUrl" => (string) wp_get_attachment_url( $photo ) ) ) . " -->",
+      "<!-- wp:vvoleman-theme/hero {\"align\":\"full\"} -->",
+      "<!-- wp:vvoleman-theme/hero " . wp_json_encode( array( "align" => "full", "mediaId" => $photo, "mediaUrl" => (string) wp_get_attachment_url( $photo ) ) ) . " -->",
       $pattern["content"]
     );
-    // Prázdné fotky (obrázek s třídou annalou-photo) dostanou ukázkovou fotku, jinak by se na webu nezobrazily.
+    // Prázdné fotky (obrázek s třídou vt-photo) dostanou ukázkovou fotku, jinak by se na webu nezobrazily.
     $content = preg_replace_callback(
-      "#<!-- wp:image (\{[^{}]*\"className\":\"annalou-photo\"[^{}]*\}) -->\s*<figure class=\"([^\"]*)\"><img alt=\"\"( style=\"[^\"]*\")?/>#",
+      "#<!-- wp:image (\{[^{}]*\"className\":\"vt-photo\"[^{}]*\}) -->\s*<figure class=\"([^\"]*)\"><img alt=\"\"( style=\"[^\"]*\")?/>#",
       static function ( array $m ) use ( $photo ): string {
         $attrs = array( "id" => $photo ) + (array) json_decode( $m[1], true );
         $img   = sprintf( "<img src=\"%s\" alt=\"\" class=\"wp-image-%d\"%s/>", esc_url( (string) wp_get_attachment_image_url( $photo, "large" ) ), $photo, $m[3] ?? "" );
@@ -195,16 +218,16 @@ fill_from_pattern() {
     wp_update_post( wp_slash( array( "ID" => (int) getenv( "PAGE" ), "post_content" => $content ) ), true );
   '
 }
-fill_from_pattern "$front" annalou/page-home
-fill_from_pattern "$masaze" annalou/services-list
-fill_from_pattern "$cenik" annalou/pricelist
-fill_from_pattern "$kurzy" annalou/page-courses
-fill_from_pattern "$kontakt" annalou/contact-media
+fill_from_pattern "$front" vvoleman-theme/page-home
+fill_from_pattern "$masaze" vvoleman-theme/services-list
+fill_from_pattern "$cenik" vvoleman-theme/pricelist
+fill_from_pattern "$kurzy" vvoleman-theme/page-courses
+fill_from_pattern "$kontakt" vvoleman-theme/contact-media
 cart=$(wp option get woocommerce_cart_page_id)
-fill_from_pattern "$cart" annalou/page-cart woo
+fill_from_pattern "$cart" vvoleman-theme/page-cart woo
 wp post update "$cart" --post_title="Váš košík" --post_name=kosik >/dev/null
 checkout=$(wp option get woocommerce_checkout_page_id)
-fill_from_pattern "$checkout" annalou/page-checkout woo
+fill_from_pattern "$checkout" vvoleman-theme/page-checkout woo
 wp post update "$checkout" --post_title="Pokladna" --post_name=pokladna >/dev/null
 wp post update "$masaze" --post_title="Naše masáže" --page_template=page-wide --post_excerpt="Poprvé na masáži? Přijďte osprchovaní a s dobrou náladou, o zbytek se postaráme." >/dev/null
 wp post update "$cenik" --post_title="Ceník masáží" --page_template=page-wide --post_excerpt="Platný od října 2023. Ceny jsou v Kč za jednu masáž." >/dev/null
@@ -217,7 +240,7 @@ if [ -z "$(wp post list --post_type=wp_navigation --title='Hlavní menu' --field
 fi
 
 # Patička e-mailů WooCommerce: údaje salonu přes zástupné symboly šablony.
-wp option update woocommerce_email_footer_text $'Anna Lou\n{annalou_address}\n{annalou_phone}\n{annalou_email}'
+wp option update woocommerce_email_footer_text $'Anna Lou\n{vvoleman_core_address}\n{vvoleman_core_phone}\n{vvoleman_core_email}'
 
 wp cache flush
 echo "Hotovo: $WP_URL (admin: $WP_ADMIN_USER), e-maily: http://localhost:${MAILPIT_PORT:-8025}"
