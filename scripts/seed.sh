@@ -174,6 +174,11 @@ fi
 photo=$(wp post list --post_type=attachment --title="Salon (ukázka)" --field=ID | head -n1)
 [ -n "$photo" ] || photo=$(wp media import "$theme_dir/docs/design/html/assets/salon.jpg" --title="Salon (ukázka)" --alt="Masérky Anna Lou při masáži" --porcelain)
 
+# Masáže bez vlastní fotky dostanou ukázkovou fotku (obrázek produktu na detailu i v obchodě).
+for id in $(wp post list --post_type=product --product_cat=masaze --field=ID --format=ids); do
+  [ -n "$(wp post meta get "$id" _thumbnail_id 2>/dev/null)" ] || wp post meta update "$id" _thumbnail_id "$photo" >/dev/null
+done
+
 # Ukázkové novinky (pro sekci Nejnovější příspěvky).
 post() {
   [ -n "$(wp post list --post_type=post --title="$1" --field=ID)" ] && return

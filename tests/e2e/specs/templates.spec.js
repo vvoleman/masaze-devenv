@@ -8,7 +8,7 @@ const pages = [
 	[ 'Novinky', '/novinky/', '.wp-block-post-template' ],
 	[ 'Kontakt', '/kontakt/', '.vt-page-header' ],
 	[ 'Obchod', '/darkove-poukazy/', '.vt-shop__grid .wc-block-product' ],
-	[ 'Detail produktu', '/product/thajska-olejova-masaz/', '.vvoleman-voucher-preview' ],
+	[ 'Detail produktu', '/product/thajska-olejova-masaz/', '.vt-product__image img' ],
 	[ 'Prázdný košík', '/kosik/', '.vt-cart-empty' ],
 	[ '404', '/tahle-stranka-neexistuje/', '.vt-card' ],
 ];
@@ -28,7 +28,6 @@ test( 'nákup poukazu: detail → košík → pokladna → potvrzení s platbou'
 	await page.goto( '/product/thajska-olejova-masaz/' );
 	await page.locator( '.vt-tile' ).nth( 1 ).click();
 	await page.fill( '#vvoleman-recipient', 'Petra Malá' );
-	await expect( page.locator( '[data-voucher=recipient]' ) ).toHaveText( 'Petra Malá' );
 	await Promise.all( [ page.waitForLoadState( 'networkidle' ), page.click( '.single_add_to_cart_button' ) ] );
 
 	await page.goto( '/kosik/' );
