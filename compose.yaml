@@ -15,6 +15,7 @@ x-wp-env: &wp-env
     define('DISALLOW_FILE_EDIT', true);
     define('WP_HOME', '${WP_URL}');
     define('WP_SITEURL', '${WP_URL}');
+    define('DISABLE_WP_CRON', true);
   XDEBUG_MODE: ${XDEBUG_MODE:-off}
   PHP_IDE_CONFIG: serverName=masaze
 
@@ -41,6 +42,28 @@ services:
     volumes: *wp-volumes
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  # Spouští úlohy na pozadí (vystavení a odeslání poukazů), viz scripts/cron.sh.
+  cron:
+    build:
+      context: ./docker/wordpress
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.4}
+    depends_on:
+      db:
+        condition: service_healthy
+      wordpress:
+        condition: service_started
+    init: true
+    stop_signal: SIGTERM
+    user: www-data
+    entrypoint: ["bash", "/scripts/cron.sh"]
+    command: []
+    environment:
+      <<: *wp-env
+      HOME: /tmp
+      XDEBUG_MODE: "off"
+    volumes: *wp-volumes
 
   db:
     image: mariadb:10.11

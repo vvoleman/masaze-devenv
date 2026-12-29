@@ -54,6 +54,10 @@ GitHub Actions se záměrně nepoužívají (free tier). Kontroly běží lokál
 - Stránky (Úvod z patternu homepage, Masáže, Ceník, Kurzy, Kontakt, Novinky, právní stránky), hlavní menu, logo, ukázkové novinky; aktivuje šablonu `vvoleman-masaze` a pluginy `vvoleman-core` a `vvoleman-vouchers`.
 - Všechny e-maily jdou do Mailpitu (mu-plugin `docker/mu-plugins/dev-mailpit.php`, aktivní jen při `WP_ENVIRONMENT_TYPE=local`).
 
+## Úlohy na pozadí
+
+Vystavení a odeslání poukazů běží na pozadí (Action Scheduler). Spouští je služba `cron` (`scripts/cron.sh`) každou minutu, takže po přepnutí objednávky na „Zpracovává se“ poukaz přijde nejpozději asi za dvě minuty. Hned je pustíš přes `make wp a="action-scheduler run"`, výpis služby ukáže `docker compose logs cron`.
+
 ## Xdebug v PhpStormu
 
 1. `make xdebug-on` (vypnutí `make xdebug-off`; vypnutý Xdebug nezpomaluje).
@@ -74,6 +78,7 @@ docker/wordpress/       Dockerfile, php.ini, xdebug.ini
 docker/tools/           PHP CLI + Composer + Node pro build a kontroly
 docker/mu-plugins/      jen pro vývoj (Mailpit)
 scripts/seed.sh         příprava webu přes WP-CLI
+scripts/cron.sh         úlohy na pozadí každou minutu (služba cron)
 tests/e2e/              Playwright (smoke test, později celý nákup poukazu)
 src/                    naklonovaná repa šablony a pluginů (každé je samostatný git repozitář)
 ```
