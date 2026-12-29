@@ -39,7 +39,8 @@ if [ -z "$(wp option list --search=vvoleman_core_site_info --field=option_name)"
   ],
   "hours_short": "po–pá 9–19",
   "booking_note": "Objednávejte se ideálně týden předem",
-  "booking_url": "https://rezervace.masazeusti.cz/"
+  "booking_url": "https://rezervace.masazeusti.cz/",
+  "facebook_url": "https://www.facebook.com/masazeusti"
 }
 JSON
 fi
