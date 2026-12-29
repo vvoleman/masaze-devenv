@@ -52,6 +52,7 @@ GitHub Actions se záměrně nepoužívají (free tier). Kontroly běží lokál
 - WooCommerce: CZ, CZK bez desetin, HPOS, jen **bankovní převod** s testovacím účtem.
 - Masáže jako variabilní virtuální produkty v kategorii **Masáže** (varianta = délka, ceny podle ceníku z návrhu). Jsou jediným zdrojem názvů, popisků a cen: čte je úvodní stránka, stránka Masáže i Ceník. Doporučené produkty (hvězdička) se ukazují na úvodní stránce.
 - Stránky (Úvod z patternu homepage, Masáže, Ceník, Kurzy, Kontakt, Novinky, právní stránky), hlavní menu, logo, ukázkové novinky; aktivuje šablonu `vvoleman-masaze` a pluginy `vvoleman-core` a `vvoleman-vouchers`.
+- Odstoupení od smlouvy: plugin `eu-order-withdrawal-button-for-woocommerce` a stránka `/odstoupeni-od-smlouvy/` s formulářem, na kterou vede odkaz z patičky. Nastaví se jen při první instalaci pluginu, pozdější úpravy seed nepřepisuje.
 - Všechny e-maily jdou do Mailpitu (mu-plugin `docker/mu-plugins/dev-mailpit.php`, aktivní jen při `WP_ENVIRONMENT_TYPE=local`).
 
 ## Úlohy na pozadí

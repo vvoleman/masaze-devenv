@@ -26,3 +26,14 @@ test( 'patička: odkazy vedou na existující stránky', async ( { page, request
 		expect( ( await request.get( url ) ).status(), url ).toBe( 200 );
 	}
 } );
+
+test( 'patička: odkaz na odstoupení od smlouvy otevře český formulář', async ( { page } ) => {
+	await page.goto( '/' );
+	await page.locator( '.vt-footer__legal' ).getByRole( 'link', { name: 'Odstoupit od smlouvy' } ).click();
+
+	await expect( page ).toHaveURL( /\/odstoupeni-od-smlouvy\/$/ );
+	const form = page.locator( 'form.order-withdrawal-request' );
+	await expect( form ).toHaveCount( 1 );
+	await expect( form ).toContainText( 'Číslo objednávky' );
+	await expect( form.getByRole( 'button', { name: 'Potvrdit odstoupení od smlouvy' } ) ).toBeVisible();
+} );

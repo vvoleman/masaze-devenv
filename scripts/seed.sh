@@ -162,6 +162,21 @@ wp option update page_on_front "$front"
 wp option update page_for_posts "$novinky"
 wp option update wp_page_for_privacy_policy "$(page_id ochrana-osobnich-udaju)"
 
+# Odstoupení od smlouvy (plugin vendidero, česky ho překládá vvoleman-vouchers). Jen při první instalaci,
+# pozdější úpravy stránky a nastavení seed nepřepisuje.
+withdrawal=eu-order-withdrawal-button-for-woocommerce
+if ! wp plugin is-installed "$withdrawal"; then
+  # Volby předem: `option add` existující hodnotu nezmění a plugin pak svou výchozí nepoužije.
+  wp option add eu_owb_woocommerce_guest_order_validation none || true
+  wp option add eu_owb_woocommerce_enable_embed no || true # odkaz je v patičce šablony
+  wp plugin install "$withdrawal" --activate
+  # Stránku s formulářem plugin založí sám, ale jen jako koncept.
+  wp post update "$(wp option get woocommerce_withdraw_from_contract_page_id)" --post_status=publish \
+    --post_name=odstoupeni-od-smlouvy --post_title="Odstoupení od smlouvy"
+else
+  wp plugin activate "$withdrawal"
+fi
+
 # Obchod = Dárkové poukazy.
 shop=$(wp option get woocommerce_shop_page_id)
 [ -n "$shop" ] && wp eval "wp_update_post( array( 'ID' => (int) $shop, 'post_title' => 'Dárkové poukazy', 'post_name' => 'darkove-poukazy', 'page_template' => 'default' ), true );"
