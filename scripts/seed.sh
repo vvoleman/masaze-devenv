@@ -112,6 +112,17 @@ service "Masáž lávovými kameny" "Nahřáté lávové kameny a olej prohřej�
 service "Baňkování" "Podtlakové baňky uvolní ztuhlé svaly zad a prokrví tkáně." false "30 min=1000"
 service "Medová masáž zad" "Detoxikační masáž zad medem, který vytahuje toxiny a prohřívá." false "30 min=1000"
 service "Kraniosakrální terapie" "Velmi jemná terapie hlavy a páteře. Pomáhá při stresu, nespavosti a bolestech hlavy." false "30 min=1500"
+# Masáže se prodávají jako poukazy, kraniosakrální terapie jako permanentka na 5 vstupů (záložka Poukaz u produktu).
+# Uložení produktu v administraci typ vždy zapíše (i „není poukaz“), takže chybí jen u ručně neupravených.
+for id in $(wp post list --post_type=product --product_cat=masaze --field=ID --format=ids); do
+  wp post meta get "$id" _vvoleman_vouchers_type >/dev/null 2>&1 && continue
+  if [ "$(wp post get "$id" --field=post_title)" = "Kraniosakrální terapie" ]; then
+    wp post meta update "$id" _vvoleman_vouchers_entries 5 >/dev/null
+    wp post meta update "$id" _vvoleman_vouchers_type pass >/dev/null
+  else
+    wp post meta update "$id" _vvoleman_vouchers_type voucher >/dev/null
+  fi
+done
 # Časté dotazy kategorie Masáže (detail produktu; v administraci Produkty → Kategorie). Jen když ještě nejsou.
 # {validity} nahradí plugin vvoleman-core platností poukazu z nastavení vvoleman-vouchers.
 if [ -z "$(wp term meta get "$cat_id" vvoleman_core_faq 2>/dev/null)" ]; then
